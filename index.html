@@ -1,0 +1,1582 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gestión de Cancha - Colegio Diocesano Jesús Adolescente</title>
+    <!-- Tailwind CSS para diseño moderno y responsive -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js para estadísticas del administrador -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      :root {
+        --primary-blue: #003366;
+        --gold: #d4af37;
+        --gold-dark: #aa820a;
+      }
+      .bg-institutional {
+        background-color: var(--primary-blue);
+      }
+      .text-institutional {
+        color: var(--primary-blue);
+      }
+      .border-institutional {
+        border-color: var(--primary-blue);
+      }
+      .bg-gold {
+        background-color: var(--gold);
+      }
+      .text-gold {
+        color: var(--gold);
+      }
+      .hover-gold:hover {
+        background-color: var(--gold-dark);
+      }
+
+      /* Ocultar scrollbars sin perder funcionalidad */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #c5a059;
+        border-radius: 3px;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 font-sans min-h-screen text-gray-800">
+    <!-- NOTIFICACIONES TOAST FLOTANTES -->
+    <div
+      id="toast-container"
+      class="fixed top-5 right-5 z-50 flex flex-col gap-2"
+    ></div>
+
+    <!-- PANTALLA DE ACCESO (LOGIN Y REGISTRO) -->
+    <div
+      id="login-screen"
+      class="min-h-screen flex items-center justify-center bg-institutional px-4 py-12"
+    >
+      <div
+        class="max-w-md w-full space-y-8 bg-white p-10 rounded-2xl shadow-2xl border-t-8 border-gold"
+      >
+        <div class="text-center">
+          <!-- Escudo / Identidad Institucional -->
+          <div
+            class="mx-auto h-20 w-20 bg-blue-100 rounded-full flex items-center justify-center text-3xl font-bold text-blue-900 border-2 border-gold mb-3"
+          >
+            JA
+          </div>
+          <h2 class="text-3xl font-extrabold text-institutional">
+            Jesús Adolescente
+          </h2>
+          <p
+            class="mt-2 text-sm text-gold font-semibold uppercase tracking-wider"
+          >
+            Cancha Sintética
+          </p>
+
+          <!-- Indicador de conexión de Base de Datos -->
+          <div
+            id="db-status-badge"
+            class="inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800"
+          >
+            <span
+              class="h-2 w-2 rounded-full bg-amber-500 animate-pulse"
+            ></span>
+            Verificando conexión...
+          </div>
+        </div>
+
+        <!-- FORMULARIO DE INICIO DE SESIÓN -->
+        <form id="login-form" class="mt-8 space-y-6">
+          <div class="rounded-md shadow-sm space-y-4">
+            <div>
+              <label for="email" class="sr-only">Correo institucional</label>
+              <input
+                id="email"
+                type="email"
+                required
+                class="appearance-none rounded-lg relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-900 focus:border-blue-900 focus:z-10 sm:text-sm"
+                placeholder="Correo institucional (@colegio.edu.co)"
+              />
+            </div>
+            <div>
+              <label for="password" class="sr-only">Contraseña</label>
+              <input
+                id="password"
+                type="password"
+                required
+                class="appearance-none rounded-lg relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-900 focus:border-blue-900 focus:z-10 sm:text-sm"
+                placeholder="Contraseña"
+              />
+            </div>
+          </div>
+
+          <div>
+            <button
+              type="submit"
+              class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-lg text-white bg-institutional hover-gold focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-900 transition-colors"
+            >
+              Iniciar Sesión
+            </button>
+          </div>
+
+          <div class="text-center text-sm">
+            <p class="text-gray-600">
+              ¿No tienes cuenta?
+              <a
+                href="#"
+                onclick="toggleAuth(true)"
+                class="font-bold text-institutional hover:underline"
+                >Regístrate aquí</a
+              >
+            </p>
+          </div>
+        </form>
+
+        <!-- FORMULARIO DE REGISTRO (Oculto por defecto) -->
+        <form id="register-form" class="mt-8 space-y-6 hidden">
+          <div class="rounded-md shadow-sm space-y-3">
+            <div>
+              <input
+                id="reg-name"
+                type="text"
+                required
+                class="appearance-none rounded-lg relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-900 sm:text-sm"
+                placeholder="Nombre completo"
+              />
+            </div>
+            <div>
+              <input
+                id="reg-email"
+                type="email"
+                required
+                class="appearance-none rounded-lg relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-900 sm:text-sm"
+                placeholder="Correo institucional"
+              />
+            </div>
+            <div>
+              <input
+                id="reg-password"
+                type="password"
+                required
+                class="appearance-none rounded-lg relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-900 sm:text-sm"
+                placeholder="Contraseña"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-500 mb-1"
+                >Rol de Usuario</label
+              >
+              <select
+                id="reg-role"
+                class="block w-full px-3 py-3 border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:ring-blue-900 sm:text-sm bg-white"
+              >
+                <option value="usuario">Estudiante / Dependencia</option>
+                <option value="profesor">Profesor de Educación Física</option>
+                <option value="admin">Administrador del Colegio</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <button
+              type="submit"
+              class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-lg text-white bg-institutional hover-gold focus:outline-none transition-colors"
+            >
+              Crear Cuenta
+            </button>
+          </div>
+
+          <div class="text-center text-sm">
+            <p class="text-gray-600">
+              ¿Ya tienes cuenta?
+              <a
+                href="#"
+                onclick="toggleAuth(false)"
+                class="font-bold text-institutional hover:underline"
+                >Inicia Sesión</a
+              >
+            </p>
+          </div>
+        </form>
+
+        <!-- Diagnóstico de conexión -->
+        <div
+          id="diagnose-box"
+          class="hidden mt-4 p-3 bg-red-50 text-red-800 text-xs rounded-lg border border-red-200"
+        >
+          <p class="font-bold">⚠️ Error de conexión detectado:</p>
+          <p id="diagnose-error-text" class="mt-1 font-mono"></p>
+          <button
+            onclick="switchMode('local')"
+            class="mt-2 w-full py-1 bg-red-600 hover:bg-red-700 text-white rounded font-bold transition-colors"
+          >
+            Activar Modo Local (Guardar en PC)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL PRINCIPAL (DASHBOARD) -->
+    <div
+      id="dashboard-screen"
+      class="hidden min-h-screen flex flex-col md:flex-row"
+    >
+      <!-- SIDEBAR DE NAVEGACIÓN -->
+      <aside
+        class="w-full md:w-64 bg-institutional text-white flex flex-col shadow-xl"
+      >
+        <div
+          class="p-6 border-b border-blue-900 flex justify-between items-center"
+        >
+          <div>
+            <h1 class="text-xl font-extrabold text-gold tracking-wide">
+              Colegio J.A.
+            </h1>
+            <p class="text-xs text-blue-200">Cancha Sintética v2.5</p>
+          </div>
+          <button
+            onclick="toggleDarkMode()"
+            class="p-1 rounded bg-blue-900 hover:bg-gold text-white hover:text-black transition-colors"
+            title="Cambiar Tema"
+          >
+            🌙
+          </button>
+        </div>
+
+        <!-- Menú lateral -->
+        <nav class="flex-1 p-4 space-y-2">
+          <button
+            onclick="showView('calendario')"
+            class="menu-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left font-semibold hover:bg-blue-950 transition-colors bg-blue-950 border-l-4 border-gold"
+          >
+            📅 Calendario
+          </button>
+          <button
+            onclick="showView('solicitar')"
+            class="menu-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left font-semibold hover:bg-blue-950 transition-colors"
+          >
+            ⚽ Solicitar Reserva
+          </button>
+          <button
+            onclick="showView('mis-reservas')"
+            class="menu-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left font-semibold hover:bg-blue-950 transition-colors"
+          >
+            ⏱️ Cronómetros y Reservas
+          </button>
+
+          <!-- Controles específicos de Profesor -->
+          <div
+            id="profe-menu-section"
+            class="hidden pt-4 border-t border-blue-900"
+          >
+            <p
+              class="px-4 text-xs font-semibold text-gold uppercase tracking-wider mb-2"
+            >
+              Profesores
+            </p>
+            <button
+              onclick="showView('pendientes')"
+              class="menu-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left font-semibold hover:bg-blue-950 transition-colors"
+            >
+              📥 Aprobaciones
+            </button>
+          </div>
+
+          <!-- Controles específicos de Admin -->
+          <div
+            id="admin-menu-section"
+            class="hidden pt-4 border-t border-blue-900"
+          >
+            <p
+              class="px-4 text-xs font-semibold text-gold uppercase tracking-wider mb-2"
+            >
+              Administración
+            </p>
+            <button
+              onclick="showView('admin-stats')"
+              class="menu-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left font-semibold hover:bg-blue-950 transition-colors"
+            >
+              📊 Estadísticas
+            </button>
+            <button
+              onclick="showView('admin-users')"
+              class="menu-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left font-semibold hover:bg-blue-950 transition-colors"
+            >
+              👥 Usuarios
+            </button>
+          </div>
+        </nav>
+
+        <!-- Datos de Usuario Activo -->
+        <div class="p-4 border-t border-blue-900 bg-blue-950">
+          <div class="flex items-center gap-3 mb-3">
+            <div
+              class="h-10 w-10 bg-gold text-blue-950 rounded-full flex items-center justify-center font-bold"
+              id="user-avatar"
+            >
+              U
+            </div>
+            <div>
+              <p
+                class="text-sm font-bold truncate max-w-[140px]"
+                id="user-display-name"
+              >
+                Usuario Demo
+              </p>
+              <p
+                class="text-xs text-gold uppercase font-semibold"
+                id="user-display-role"
+              >
+                Estudiante
+              </p>
+            </div>
+          </div>
+          <button
+            onclick="logout()"
+            class="w-full py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition-colors"
+          >
+            Cerrar Sesión
+          </button>
+        </div>
+      </aside>
+
+      <!-- CONTENIDO PRINCIPAL -->
+      <main class="flex-1 flex flex-col overflow-hidden">
+        <!-- Barra superior -->
+        <header
+          class="bg-white border-b border-gray-200 px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-4"
+        >
+          <div>
+            <h2
+              class="text-2xl font-extrabold text-institutional"
+              id="page-title"
+            >
+              Calendario de Disponibilidad
+            </h2>
+            <p class="text-xs text-gray-500" id="db-indicator-dashboard">
+              Conectado a Google Sheets
+            </p>
+          </div>
+          <div class="flex items-center gap-4">
+            <div
+              id="live-clock"
+              class="text-lg font-bold text-institutional bg-blue-50 border border-blue-200 px-4 py-1.5 rounded-lg shadow-inner"
+            >
+              12:00:00 AM
+            </div>
+          </div>
+        </header>
+
+        <!-- Area de Vistas dinámicas -->
+        <div class="flex-1 overflow-y-auto p-6" id="view-container">
+          <!-- VISTA: CALENDARIO -->
+          <section id="view-calendario" class="space-y-6">
+            <div
+              class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100"
+            >
+              <div class="flex justify-between items-center mb-6">
+                <button
+                  onclick="prevMonth()"
+                  class="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg font-bold transition-colors"
+                >
+                  ◀ Anterior
+                </button>
+                <h3
+                  class="text-xl font-bold text-institutional"
+                  id="calendar-month-title"
+                >
+                  Mes Año
+                </h3>
+                <button
+                  onclick="nextMonth()"
+                  class="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg font-bold transition-colors"
+                >
+                  Siguiente ▶
+                </button>
+              </div>
+
+              <!-- Grid del Calendario -->
+              <div
+                class="grid grid-cols-7 gap-2 text-center text-xs font-bold text-gray-500 uppercase mb-2"
+              >
+                <div>Lunes</div>
+                <div>Martes</div>
+                <div>Miércoles</div>
+                <div>Jueves</div>
+                <div>Viernes</div>
+                <div class="text-red-400">Sábado</div>
+                <div class="text-red-400">Domingo</div>
+              </div>
+              <div class="grid grid-cols-7 gap-2" id="calendar-days-grid">
+                <!-- Los días se renderizan con JS -->
+              </div>
+
+              <!-- Leyenda de colores -->
+              <div
+                class="mt-6 flex flex-wrap gap-4 text-xs font-semibold justify-center"
+              >
+                <span class="flex items-center gap-1"
+                  ><span class="h-3 w-3 rounded-full bg-emerald-500"></span>
+                  Disponible</span
+                >
+                <span class="flex items-center gap-1"
+                  ><span class="h-3 w-3 rounded-full bg-amber-500"></span>
+                  Parcialmente Reservado</span
+                >
+                <span class="flex items-center gap-1"
+                  ><span class="h-3 w-3 rounded-full bg-red-500"></span>
+                  Completo</span
+                >
+                <span class="flex items-center gap-1"
+                  ><span class="h-3 w-3 rounded-full bg-gray-300"></span> Fines
+                  de Semana (Cerrado)</span
+                >
+              </div>
+            </div>
+
+            <!-- Horarios del día seleccionado -->
+            <div
+              class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100"
+            >
+              <h4
+                class="text-lg font-bold text-institutional mb-4"
+                id="selected-day-title"
+              >
+                Selecciona un día en el calendario para ver detalles
+              </h4>
+              <div
+                id="day-detail-hours"
+                class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3"
+              >
+                <!-- Horarios se listan aquí -->
+              </div>
+            </div>
+          </section>
+
+          <!-- VISTA: SOLICITAR RESERVA -->
+          <section
+            id="view-solicitar"
+            class="hidden max-w-2xl mx-auto bg-white p-8 rounded-2xl shadow-md border border-gray-100"
+          >
+            <h3
+              class="text-xl font-extrabold text-institutional border-b pb-4 mb-6"
+            >
+              Solicitud de Nueva Reserva
+            </h3>
+            <form id="reservation-form" class="space-y-4">
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1"
+                  >Nombre Completo</label
+                >
+                <input
+                  type="text"
+                  id="res-user-name"
+                  disabled
+                  class="w-full px-4 py-2.5 bg-gray-100 border border-gray-300 rounded-lg text-gray-600"
+                />
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-semibold text-gray-700 mb-1"
+                    >Fecha de Reserva</label
+                  >
+                  <input
+                    type="date"
+                    id="res-date"
+                    required
+                    class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-900 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-sm font-semibold text-gray-700 mb-1"
+                    >Motivo / Evento</label
+                  >
+                  <input
+                    type="text"
+                    id="res-reason"
+                    required
+                    placeholder="Ej. Clase 9-A o Partido Docentes"
+                    class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-900 focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-semibold text-gray-700 mb-1"
+                    >Hora de Inicio</label
+                  >
+                  <select
+                    id="res-start"
+                    required
+                    class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-900 focus:outline-none bg-white"
+                  ></select>
+                </div>
+                <div>
+                  <label class="block text-sm font-semibold text-gray-700 mb-1"
+                    >Hora de Finalización</label
+                  >
+                  <select
+                    id="res-end"
+                    required
+                    class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-900 focus:outline-none bg-white"
+                  ></select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1"
+                  >Observaciones</label
+                >
+                <textarea
+                  id="res-notes"
+                  rows="3"
+                  placeholder="Detalla implementos requeridos o necesidades especiales..."
+                  class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-900 focus:outline-none"
+                ></textarea>
+              </div>
+              <button
+                type="submit"
+                class="w-full py-3 bg-institutional hover-gold text-white font-bold rounded-lg transition-colors"
+              >
+                Enviar Solicitud
+              </button>
+            </form>
+          </section>
+
+          <!-- VISTA: MIS RESERVAS -->
+          <section id="view-mis-reservas" class="hidden space-y-6">
+            <div class="flex justify-between items-center">
+              <h3 class="text-xl font-bold text-institutional">
+                Mis Reservas y Estados
+              </h3>
+              <div class="flex gap-2">
+                <button
+                  onclick="exportToCSV()"
+                  class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-bold transition-colors"
+                >
+                  📊 Exportar Excel
+                </button>
+              </div>
+            </div>
+
+            <div
+              class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+              id="my-timers-grid"
+            >
+              <!-- Las tarjetas de reserva con cronómetros activos se generan con JS -->
+            </div>
+          </section>
+
+          <!-- VISTA: PENDIENTES (Profesores / Directores) -->
+          <section id="view-pendientes" class="hidden space-y-6">
+            <h3 class="text-xl font-bold text-institutional">
+              Solicitudes Pendientes de Aprobación
+            </h3>
+            <div
+              class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
+            >
+              <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                  <tr>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase"
+                    >
+                      Solicitante
+                    </th>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase"
+                    >
+                      Fecha y Hora
+                    </th>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase"
+                    >
+                      Motivo
+                    </th>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase"
+                    >
+                      Observación de Profe
+                    </th>
+                    <th
+                      class="px-6 py-3 text-center text-xs font-semibold text-gray-500 uppercase"
+                    >
+                      Acción
+                    </th>
+                  </tr>
+                </thead>
+                <tbody
+                  id="pending-table-body"
+                  class="bg-white divide-y divide-gray-200"
+                >
+                  <!-- Filas automáticas -->
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- VISTA: ESTADÍSTICAS (Administrador) -->
+          <section id="view-admin-stats" class="hidden space-y-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+              <div
+                class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"
+              >
+                <p class="text-sm text-gray-500 font-bold">Total Reservas</p>
+                <h4
+                  id="stat-total"
+                  class="text-3xl font-extrabold text-institutional mt-1"
+                >
+                  0
+                </h4>
+              </div>
+              <div
+                class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"
+              >
+                <p class="text-sm text-emerald-600 font-bold">Aprobadas</p>
+                <h4
+                  id="stat-aprobadas"
+                  class="text-3xl font-extrabold text-emerald-600 mt-1"
+                >
+                  0
+                </h4>
+              </div>
+              <div
+                class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"
+              >
+                <p class="text-sm text-amber-500 font-bold">Pendientes</p>
+                <h4
+                  id="stat-pendientes"
+                  class="text-3xl font-extrabold text-amber-500 mt-1"
+                >
+                  0
+                </h4>
+              </div>
+              <div
+                class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm"
+              >
+                <p class="text-sm text-red-500 font-bold">Rechazadas</p>
+                <h4
+                  id="stat-rechazadas"
+                  class="text-3xl font-extrabold text-red-500 mt-1"
+                >
+                  0
+                </h4>
+              </div>
+            </div>
+
+            <div
+              class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm max-w-lg mx-auto"
+            >
+              <h4 class="text-center font-bold text-gray-700 mb-4">
+                Distribución de Solicitudes
+              </h4>
+              <div style="height: 300px; position: relative">
+                <canvas id="adminStatsChart"></canvas>
+              </div>
+            </div>
+          </section>
+
+          <!-- VISTA: GESTIÓN DE USUARIOS (Administrador) -->
+          <section id="view-admin-users" class="hidden space-y-6">
+            <div class="flex justify-between items-center">
+              <h3 class="text-xl font-bold text-institutional">
+                Control de Usuarios
+              </h3>
+            </div>
+            <div
+              class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
+            >
+              <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                  <tr>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase"
+                    >
+                      Nombre
+                    </th>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase"
+                    >
+                      Email
+                    </th>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase"
+                    >
+                      Rol
+                    </th>
+                  </tr>
+                </thead>
+                <tbody
+                  id="users-table-body"
+                  class="bg-white divide-y divide-gray-200"
+                >
+                  <!-- Lista de usuarios -->
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- SCRIPT DE CONTROL PRINCIPAL -->
+    <script>
+      //  CONFIGURACIÓN DEL SISTEMA
+      const GOOGLE_WEBAPP_URL =
+        "https://script.google.com/macros/s/AKfycbxBuMQxfoJxbzrJAxBCK3_T46Mkxgs-SMt4nWb4jDxX1dvTaWiKNCOtXSTLqGx8Mrjw/exec";
+
+      let appMode = "sheets"; // Puede alternarse a "local" de forma segura
+      let currentUser = null;
+      let localUsers = [
+        {
+          name: "Admin General",
+          email: "admin@colegio.edu.co",
+          password: "123",
+          role: "admin",
+        },
+        {
+          name: "Profe EduFisica",
+          email: "profe@colegio.edu.co",
+          password: "123",
+          role: "profesor",
+        },
+        {
+          name: "Estudiante Demo",
+          email: "estudiante@colegio.edu.co",
+          password: "123",
+          role: "usuario",
+        },
+      ];
+      let localReservations = [];
+
+      // Bloques horarios de cancha (9:00 AM - 6:00 PM de 1 Hora)
+      const HORAS_PERMITIDAS = [
+        "08:00",
+        "09:00",
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00",
+        "18:00",
+      ];
+
+      // Configuración de Calendario local
+      let currentYear = new Date().getFullYear();
+      let currentMonth = new Date().getMonth();
+      let selectedDayStr = "";
+
+      // 2. DETECCIÓN AUTOMÁTICA DE CONEXIÓN
+      window.addEventListener("load", () => {
+        inicializarAlmacenamientoLocal();
+        testNubeConexion();
+        iniciarReloj();
+        rellenarSelectsHora();
+      });
+
+      function inicializarAlmacenamientoLocal() {
+        if (!localStorage.getItem("local_users")) {
+          localStorage.setItem("local_users", JSON.stringify(localUsers));
+        }
+        if (!localStorage.getItem("local_reservations")) {
+          localStorage.setItem("local_reservations", JSON.stringify([]));
+        }
+      }
+
+      function getDBData(key) {
+        return JSON.parse(localStorage.getItem(key));
+      }
+
+      function setDBData(key, value) {
+        localStorage.setItem(key, JSON.stringify(value));
+      }
+
+      // Diagnóstico y Prueba de Apps Script
+      function testNubeConexion() {
+        if (!GOOGLE_WEBAPP_URL || GOOGLE_WEBAPP_URL.includes("TU_NUEVA_URL")) {
+          switchMode("local");
+          return;
+        }
+
+        fetch(GOOGLE_WEBAPP_URL)
+          .then((response) => {
+            if (!response.ok) throw new Error("Status HTTP " + response.status);
+            return response.json();
+          })
+          .then((data) => {
+            if (data && data.usuarios) {
+              // Conexión exitosa, actualizamos base de datos temporal
+              setDBData("local_users", data.usuarios);
+              setDBData("local_reservations", data.reservas || []);
+              switchMode("sheets");
+            }
+          })
+          .catch((err) => {
+            console.warn("No se pudo conectar a Google Sheets: ", err.message);
+            document.getElementById("diagnose-error-text").innerText =
+              err.message + " (Suele ser CORS o URL inválida)";
+            document.getElementById("diagnose-box").classList.remove("hidden");
+          });
+      }
+
+      function switchMode(mode) {
+        appMode = mode;
+        const badge = document.getElementById("db-status-badge");
+        const indicator = document.getElementById("db-indicator-dashboard");
+
+        if (mode === "sheets") {
+          badge.className =
+            "inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800";
+          badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-green-500 animate-pulse"></span> Google Sheets Conectado`;
+          indicator.innerText = "Base de Datos: Nube Activa (Sincronizado)";
+          indicator.className = "text-xs text-green-600 font-bold";
+        } else {
+          badge.className =
+            "inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800";
+          badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-red-500"></span> Modo Local (Sin Nube)`;
+          indicator.innerText =
+            "Base de Datos: Local (Datos se guardan en este navegador)";
+          indicator.className = "text-xs text-red-500 font-bold";
+        }
+      }
+
+      // 3. EVENTOS DE AUTENTICACIÓN
+      function toggleAuth(showRegister) {
+        document
+          .getElementById("login-form")
+          .classList.toggle("hidden", showRegister);
+        document
+          .getElementById("register-form")
+          .classList.toggle("hidden", !showRegister);
+      }
+
+      // Registro de Usuarios
+      document
+        .getElementById("register-form")
+        .addEventListener("submit", (e) => {
+          e.preventDefault();
+          const name = document.getElementById("reg-name").value;
+          const email = document
+            .getElementById("reg-email")
+            .value.trim()
+            .toLowerCase();
+          const password = document.getElementById("reg-password").value;
+          const role = document.getElementById("reg-role").value;
+
+          const nuevoUsuario = { type: "usuario", name, email, password, role };
+
+          showToast("Procesando registro...", "info");
+
+          if (appMode === "sheets") {
+            fetch(GOOGLE_WEBAPP_URL, {
+              method: "POST",
+              mode: "no-cors",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(nuevoUsuario),
+            })
+              .then(() => {
+                showToast("Registro exitoso en Google Sheets", "success");
+                // Guardar local para uso inmediato
+                const users = getDBData("local_users");
+                users.push({ name, email, password, role });
+                setDBData("local_users", users);
+
+                toggleAuth(false);
+              })
+              .catch((err) => {
+                showToast(
+                  "Error de conexión, registrando localmente",
+                  "warning",
+                );
+                registrarLocal(name, email, password, role);
+              });
+          } else {
+            registrarLocal(name, email, password, role);
+          }
+        });
+
+      function registrarLocal(name, email, password, role) {
+        const users = getDBData("local_users");
+        if (users.some((u) => u.email === email)) {
+          showToast("El correo ya está registrado", "error");
+          return;
+        }
+        users.push({ name, email, password, role });
+        setDBData("local_users", users);
+        showToast("Registro guardado localmente", "success");
+        toggleAuth(false);
+      }
+
+      // Inicio de Sesión
+      document.getElementById("login-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const email = document
+          .getElementById("email")
+          .value.trim()
+          .toLowerCase();
+        const password = document.getElementById("password").value;
+
+        const users = getDBData("local_users");
+        const user = users.find(
+          (u) => u.email === email && String(u.password) === password,
+        );
+
+        if (user) {
+          currentUser = user;
+          localStorage.setItem("session_user", JSON.stringify(user));
+          iniciarDashboard();
+          showToast(`¡Bienvenido, ${user.name}!`, "success");
+        } else {
+          showToast(
+            "Credenciales incorrectas o usuario no registrado",
+            "error",
+          );
+        }
+      });
+
+      function iniciarDashboard() {
+        document.getElementById("login-screen").classList.add("hidden");
+        document.getElementById("dashboard-screen").classList.remove("hidden");
+
+        document.getElementById("user-display-name").innerText =
+          currentUser.name;
+        document.getElementById("user-display-role").innerText =
+          currentUser.role;
+        document.getElementById("user-avatar").innerText = currentUser.name
+          .charAt(0)
+          .toUpperCase();
+        document.getElementById("res-user-name").value = currentUser.name;
+
+        // Restricción de pantallas por roles
+        document
+          .getElementById("profe-menu-section")
+          .classList.toggle(
+            "hidden",
+            currentUser.role !== "profesor" && currentUser.role !== "admin",
+          );
+        document
+          .getElementById("admin-menu-section")
+          .classList.toggle("hidden", currentUser.role !== "admin");
+
+        renderCalendario();
+        refrescarDashboard();
+      }
+
+      function logout() {
+        currentUser = null;
+        localStorage.removeItem("session_user");
+        document.getElementById("login-screen").classList.remove("hidden");
+        document.getElementById("dashboard-screen").classList.add("hidden");
+      }
+
+      // 4. SISTEMA DE RESERVAS (MÓDULO 2)
+      function rellenarSelectsHora() {
+        const startSelect = document.getElementById("res-start");
+        const endSelect = document.getElementById("res-end");
+
+        startSelect.innerHTML = HORAS_PERMITIDAS.map(
+          (h) => `<option value="${h}">${h}</option>`,
+        ).join("");
+        endSelect.innerHTML = HORAS_PERMITIDAS.map(
+          (h) => `<option value="${h}">${h}</option>`,
+        ).join("");
+      }
+
+      document
+        .getElementById("reservation-form")
+        .addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fecha = document.getElementById("res-date").value;
+          const motivo = document.getElementById("res-reason").value;
+          const inicio = document.getElementById("res-start").value;
+          const fin = document.getElementById("res-end").value;
+          const notas = document.getElementById("res-notes").value;
+
+          // Validaciones del formulario
+          const fechaSeleccionada = new Date(fecha + "T00:00:00");
+          const diaSemana = fechaSeleccionada.getDay(); // 0 Dom, 6 Sab
+          const hoy = new Date();
+          hoy.setHours(0, 0, 0, 0);
+
+          if (fechaSeleccionada < hoy) {
+            showToast("No puedes reservar fechas pasadas", "error");
+            return;
+          }
+          if (diaSemana === 0 || diaSemana === 6) {
+            showToast("Fines de semana inhabilitados para reservas", "error");
+            return;
+          }
+          if (inicio >= fin) {
+            showToast(
+              "La hora de inicio debe ser anterior a la hora de fin",
+              "error",
+            );
+            return;
+          }
+
+          // Validación de Cruce de Horarios
+          const reservas = getDBData("local_reservations");
+          const hayCruce = reservas.some((r) => {
+            if (
+              r.fecha === fecha &&
+              (r.estado === "Aprobada" || r.estado === "Pendiente")
+            ) {
+              return inicio < r.fin && fin > r.inicio;
+            }
+            return false;
+          });
+
+          if (hayCruce) {
+            showToast(
+              "Este horario ya tiene una solicitud activa u ocupada",
+              "error",
+            );
+            return;
+          }
+
+          const nuevaReserva = {
+            id: Date.now().toString(),
+            userEmail: currentUser.email,
+            userName: currentUser.name,
+            fecha,
+            inicio,
+            fin,
+            motivo,
+            estado: "Pendiente",
+            obs: notas,
+          };
+
+          showToast("Enviando reserva...", "info");
+
+          if (appMode === "sheets") {
+            fetch(GOOGLE_WEBAPP_URL, {
+              method: "POST",
+              mode: "no-cors",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(nuevaReserva),
+            })
+              .then(() => {
+                reservas.push(nuevaReserva);
+                setDBData("local_reservations", reservas);
+                showToast("Reserva enviada a aprobación", "success");
+                e.target.reset();
+                showView("calendario");
+                refrescarDashboard();
+              })
+              .catch(() => {
+                guardarReservaLocal(nuevaReserva);
+              });
+          } else {
+            guardarReservaLocal(nuevaReserva);
+          }
+        });
+
+      function guardarReservaLocal(nuevaRes) {
+        const reservas = getDBData("local_reservations");
+        reservas.push(nuevaRes);
+        setDBData("local_reservations", reservas);
+        showToast("Reserva enviada a aprobación (Local)", "success");
+        document.getElementById("reservation-form").reset();
+        showView("calendario");
+        refrescarDashboard();
+      }
+
+      // 5. CALENDARIO DE DISPONIBILIDAD (MÓDULO 1)
+      const NOMBRES_MESES = [
+        "Enero",
+        "Febrero",
+        "Marzo",
+        "Abril",
+        "Mayo",
+        "Junio",
+        "Julio",
+        "Agosto",
+        "Septiembre",
+        "Octubre",
+        "Noviembre",
+        "Diciembre",
+      ];
+
+      function prevMonth() {
+        currentMonth--;
+        if (currentMonth < 0) {
+          currentMonth = 11;
+          currentYear--;
+        }
+        renderCalendario();
+      }
+
+      function nextMonth() {
+        currentMonth++;
+        if (currentMonth > 11) {
+          currentMonth = 0;
+          currentYear++;
+        }
+        renderCalendario();
+      }
+
+      function renderCalendario() {
+        document.getElementById("calendar-month-title").innerText =
+          `${NOMBRES_MESES[currentMonth]} ${currentYear}`;
+        const grid = document.getElementById("calendar-days-grid");
+        grid.innerHTML = "";
+
+        const primerDia = new Date(currentYear, currentMonth, 1).getDay();
+        // Ajuste para comenzar lunes (1) en vez de domingo (0)
+        let lunesOffset = primerDia === 0 ? 6 : primerDia - 1;
+
+        const diasTotales = new Date(
+          currentYear,
+          currentMonth + 1,
+          0,
+        ).getDate();
+        const reservas = getDBData("local_reservations");
+
+        // Rellenar espacios en blanco del mes anterior
+        for (let i = 0; i < lunesOffset; i++) {
+          grid.innerHTML += `<div class="p-3 bg-gray-100 rounded-lg text-transparent">.</div>`;
+        }
+
+        // Pintar los días del mes actual
+        for (let dia = 1; dia <= diasTotales; dia++) {
+          const fechaStr = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+          const diaSemana = new Date(currentYear, currentMonth, dia).getDay();
+
+          let celdaClase =
+            "bg-emerald-500 hover:bg-emerald-600 text-white cursor-pointer";
+          let badgeReservas = "";
+
+          if (diaSemana === 0 || diaSemana === 6) {
+            celdaClase = "bg-gray-300 text-gray-500 cursor-not-allowed"; // Fin de semana
+          } else {
+            const resDelDia = reservas.filter(
+              (r) =>
+                r.fecha === fechaStr &&
+                (r.estado === "Aprobada" || r.estado === "Pendiente"),
+            );
+            if (resDelDia.length > 0 && resDelDia.length < 4) {
+              celdaClase =
+                "bg-amber-500 hover:bg-amber-600 text-white cursor-pointer";
+              badgeReservas = `<span class="block text-[10px] mt-1 bg-white text-amber-800 rounded font-bold px-1">${resDelDia.length} Res.</span>`;
+            } else if (resDelDia.length >= 4) {
+              celdaClase =
+                "bg-red-500 hover:bg-red-600 text-white cursor-pointer";
+              badgeReservas = `<span class="block text-[10px] mt-1 bg-white text-red-800 rounded font-bold px-1">Lleno</span>`;
+            }
+          }
+
+          grid.innerHTML += `
+                    <div onclick="seleccionarDia('${fechaStr}', ${diaSemana})" class="p-3 rounded-lg text-center flex flex-col justify-between min-h-[70px] shadow-sm transition-all ${celdaClase}">
+                        <span class="text-sm font-bold">${dia}</span>
+                        ${badgeReservas}
+                    </div>
+                `;
+        }
+      }
+
+      function seleccionarDia(fechaStr, diaSemana) {
+        selectedDayStr = fechaStr;
+        const detailTitle = document.getElementById("selected-day-title");
+        const detailContainer = document.getElementById("day-detail-hours");
+        detailContainer.innerHTML = "";
+
+        if (diaSemana === 0 || diaSemana === 6) {
+          detailTitle.innerText = `Día ${fechaStr} (Fin de Semana)`;
+          detailContainer.innerHTML = `<p class="col-span-full text-center text-red-500 font-bold p-4 bg-red-50 rounded-lg">La cancha no está disponible para reservas los fines de semana.</p>`;
+          return;
+        }
+
+        detailTitle.innerText = `Disponibilidad Horaria para el ${fechaStr}`;
+        const reservas = getDBData("local_reservations");
+
+        HORAS_PERMITIDAS.forEach((h) => {
+          const resAsociada = reservas.find(
+            (r) =>
+              r.fecha === fechaStr &&
+              h >= r.inicio &&
+              h < r.fin &&
+              (r.estado === "Aprobada" || r.estado === "Pendiente"),
+          );
+
+          let bloqueClase =
+            "bg-emerald-100 text-emerald-800 border-emerald-300";
+          let textoEstado = "Libre";
+
+          if (resAsociada) {
+            if (resAsociada.estado === "Aprobada") {
+              bloqueClase = "bg-red-100 text-red-800 border-red-300";
+              textoEstado = `Ocupado: ${resAsociada.motivo}`;
+            } else {
+              bloqueClase = "bg-amber-100 text-amber-800 border-amber-300";
+              textoEstado = "Pendiente de aprobación";
+            }
+          }
+
+          detailContainer.innerHTML += `
+                    <div class="p-3 border-2 rounded-lg text-center font-semibold text-xs flex flex-col justify-between min-h-[80px] ${bloqueClase}">
+                        <span class="font-bold text-sm">${h}</span>
+                        <span>${textoEstado}</span>
+                    </div>
+                `;
+        });
+      }
+
+      // 6. SISTEMA DE CRONÓMETRO EN TIEMPO REAL (MÓDULO 3)
+      let cronometroIntervalo = null;
+
+      function renderCronometros() {
+        const container = document.getElementById("my-timers-grid");
+        container.innerHTML = "";
+        const reservas = getDBData("local_reservations");
+
+        // Si es usuario estándar, ve sus reservas; si es admin/profe ve todas
+        const reservasFiltradas =
+          currentUser.role === "usuario"
+            ? reservas.filter((r) => r.userEmail === currentUser.email)
+            : reservas;
+
+        if (reservasFiltradas.length === 0) {
+          container.innerHTML = `<p class="col-span-full text-center text-gray-400 p-8">No hay reservas programadas registradas.</p>`;
+          return;
+        }
+
+        reservasFiltradas.forEach((r) => {
+          let badgeColor = "bg-gray-100 text-gray-800";
+          if (r.estado === "Aprobada")
+            badgeColor = "bg-emerald-100 text-emerald-800";
+          if (r.estado === "Pendiente")
+            badgeColor = "bg-amber-100 text-amber-800";
+          if (r.estado === "Rechazada") badgeColor = "bg-red-100 text-red-800";
+
+          container.innerHTML += `
+                    <div class="bg-white p-6 rounded-2xl shadow-md border-t-4 border-gold flex flex-col justify-between gap-4">
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${badgeColor}">${r.estado}</span>
+                                <span class="text-xs text-gray-500 font-semibold">${r.fecha}</span>
+                            </div>
+                            <h4 class="text-lg font-bold text-institutional">${r.motivo}</h4>
+                            <p class="text-xs text-gray-600">Responsable: <span class="font-bold">${r.userName}</span></p>
+                            <p class="text-xs text-gray-500 mt-1">Horario: <span class="font-bold">${r.inicio} a ${r.fin}</span></p>
+                        </div>
+                        
+                        <!-- Contador activo -->
+                        <div class="p-3 bg-gray-50 rounded-xl border border-gray-100 text-center">
+                            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Estado de Tiempo</p>
+                            <div id="countdown-${r.id}" class="text-xl font-black mt-1 text-gray-400">---</div>
+                        </div>
+                    </div>
+                `;
+        });
+
+        // Forzar actualización inmediata del contador
+        actualizarCronometros();
+      }
+
+      function actualizarCronometros() {
+        const reservas = getDBData("local_reservations");
+        const ahora = new Date();
+
+        reservas.forEach((r) => {
+          const elem = document.getElementById(`countdown-${r.id}`);
+          if (!elem) return;
+
+          if (r.estado !== "Aprobada") {
+            elem.innerText = "No activa";
+            elem.className = "text-xl font-black mt-1 text-gray-400";
+            return;
+          }
+
+          const fechaInicio = new Date(`${r.fecha}T${r.inicio}:00`);
+          const fechaFin = new Date(`${r.fecha}T${r.fin}:00`);
+
+          if (ahora < fechaInicio) {
+            // Esperando inicio
+            const diff = fechaInicio - ahora;
+            elem.innerText = "Inicia en: " + formatearMilisegundos(diff);
+            elem.className = "text-lg font-bold text-amber-600";
+          } else if (ahora >= fechaInicio && ahora <= fechaFin) {
+            // En progreso
+            const diff = fechaFin - ahora;
+            elem.innerText = "En curso: " + formatearMilisegundos(diff);
+
+            const minutosRestantes = Math.floor(diff / 60000);
+            if (minutosRestantes > 15) {
+              elem.className =
+                "text-xl font-black text-emerald-600 animate-pulse";
+            } else if (minutosRestantes > 5) {
+              elem.className =
+                "text-xl font-black text-amber-500 animate-pulse";
+            } else {
+              elem.className = "text-xl font-black text-red-600 animate-pulse";
+            }
+          } else {
+            // Finalizada
+            elem.innerText = "Finalizada";
+            elem.className = "text-xl font-black text-gray-400";
+
+            // Actualización de estado finalizado automático
+            if (r.estado !== "Finalizada") {
+              r.estado = "Finalizada";
+              setDBData("local_reservations", reservas);
+              renderCalendario();
+            }
+          }
+        });
+      }
+
+      function formatearMilisegundos(ms) {
+        const s = Math.floor(ms / 1000);
+        const hrs = Math.floor(s / 3600);
+        const mins = Math.floor((s % 3600) / 60);
+        const secs = s % 60;
+        return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      }
+
+      // 7. PANEL DE CONTROL DE PROFESORES (APROBACIONES)
+      function renderAprobaciones() {
+        const tbody = document.getElementById("pending-table-body");
+        tbody.innerHTML = "";
+        const reservas = getDBData("local_reservations").filter(
+          (r) => r.estado === "Pendiente",
+        );
+
+        if (reservas.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-gray-400 text-sm">No hay solicitudes de aprobación pendientes.</td></tr>`;
+          return;
+        }
+
+        reservas.forEach((r) => {
+          tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold">${r.userName}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">${r.fecha} de ${r.inicio} a ${r.fin}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">${r.motivo}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                            <input type="text" id="obs-profe-${r.id}" placeholder="Ej. Aprobado" class="px-3 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-900 focus:outline-none text-xs">
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium space-x-2">
+                            <button onclick="resolverSolicitud('${r.id}', 'Aprobada')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-bold text-xs transition-colors">Aprobar</button>
+                            <button onclick="resolverSolicitud('${r.id}', 'Rechazada')" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded font-bold text-xs transition-colors">Rechazar</button>
+                        </td>
+                    </tr>
+                `;
+        });
+      }
+
+      function resolverSolicitud(id, nuevoEstado) {
+        const obsValue =
+          document.getElementById(`obs-profe-${id}`).value ||
+          (nuevoEstado === "Aprobada"
+            ? "Reserva aprobada."
+            : "Horario no disponible.");
+        const reservas = getDBData("local_reservations");
+        const res = reservas.find((r) => r.id === id);
+
+        if (res) {
+          res.estado = nuevoEstado;
+          res.obs = obsValue;
+          setDBData("local_reservations", reservas);
+          showToast(`Solicitud ${nuevoEstado} con éxito`, "success");
+          renderAprobaciones();
+          renderCalendario();
+          refrescarDashboard();
+        }
+      }
+
+      // 8. PANEL DE CONTROL DE ADMINISTRADOR (USUARIOS Y GRÁFICOS)
+      function renderControlUsuarios() {
+        const tbody = document.getElementById("users-table-body");
+        tbody.innerHTML = "";
+        const usuarios = getDBData("local_users");
+
+        usuarios.forEach((u) => {
+          tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-institutional">${u.name}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">${u.email}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm uppercase font-semibold text-gold">${u.role}</td>
+                    </tr>
+                `;
+        });
+      }
+
+      let adminChartInstance = null;
+      function renderEstadisticasAdmin() {
+        const reservas = getDBData("local_reservations");
+
+        const total = reservas.length;
+        const aprobadas = reservas.filter(
+          (r) => r.estado === "Aprobada" || r.estado === "Finalizada",
+        ).length;
+        const pendientes = reservas.filter(
+          (r) => r.estado === "Pendiente",
+        ).length;
+        const rechazadas = reservas.filter(
+          (r) => r.estado === "Rechazada",
+        ).length;
+
+        document.getElementById("stat-total").innerText = total;
+        document.getElementById("stat-aprobadas").innerText = aprobadas;
+        document.getElementById("stat-pendientes").innerText = pendientes;
+        document.getElementById("stat-rechazadas").innerText = rechazadas;
+
+        const ctx = document.getElementById("adminStatsChart").getContext("2d");
+        if (adminChartInstance) adminChartInstance.destroy();
+
+        adminChartInstance = new Chart(ctx, {
+          type: "doughnut",
+          data: {
+            labels: ["Aprobadas / Historial", "Pendientes", "Rechazadas"],
+            datasets: [
+              {
+                data: [aprobadas, pendientes, rechazadas],
+                backgroundColor: ["#10b981", "#f59e0b", "#ef4444"],
+                borderWidth: 2,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom" } },
+          },
+        });
+      }
+
+      // 9. NAVEGACIÓN SPA E INTERFAZ
+      function showView(viewId) {
+        // Ocultar todas las secciones
+        document.getElementById("view-calendario").classList.add("hidden");
+        document.getElementById("view-solicitar").classList.add("hidden");
+        document.getElementById("view-mis-reservas").classList.add("hidden");
+        document.getElementById("view-pendientes").classList.add("hidden");
+        document.getElementById("view-admin-stats").classList.add("hidden");
+        document.getElementById("view-admin-users").classList.add("hidden");
+
+        // Mostrar la seleccionada
+        document.getElementById(`view-${viewId}`).classList.remove("hidden");
+
+        // Actualizar estilo activo del menú lateral
+        document.querySelectorAll(".menu-btn").forEach((btn) => {
+          btn.classList.remove("bg-blue-950", "border-l-4", "border-gold");
+        });
+
+        // Buscar botón del menú correspondiente
+        const activeBtn = Array.from(
+          document.querySelectorAll(".menu-btn"),
+        ).find((btn) =>
+          btn.innerText.toLowerCase().includes(viewId.substring(0, 5)),
+        );
+        if (activeBtn) {
+          activeBtn.classList.add("bg-blue-950", "border-l-4", "border-gold");
+        }
+
+        // Cambiar título de página
+        const titulos = {
+          calendario: "Calendario de Disponibilidad",
+          solicitar: "Realizar Solicitud de Reserva",
+          "mis-reservas": "Mis Reservas y Cronómetros",
+          pendientes: "Aprobación de Solicitudes",
+          "admin-stats": "Estadísticas Generales de Cancha",
+          "admin-users": "Control de Usuarios Registrados",
+        };
+        document.getElementById("page-title").innerText =
+          titulos[viewId] || "Cancha Jesús Adolescente";
+
+        // Cargas bajo demanda
+        if (viewId === "calendario") renderCalendario();
+        if (viewId === "mis-reservas") renderCronometros();
+        if (viewId === "pendientes") renderAprobaciones();
+        if (viewId === "admin-stats") renderEstadisticasAdmin();
+        if (viewId === "admin-users") renderControlUsuarios();
+      }
+
+      function refrescarDashboard() {
+        renderCronometros();
+        if (cronometroIntervalo) clearInterval(cronometroIntervalo);
+        cronometroIntervalo = setInterval(actualizarCronometros, 1000);
+      }
+
+      // 10. NOTIFICACIONES TOAST (UI PREMIUM)
+      function showToast(message, type = "info") {
+        const container = document.getElementById("toast-container");
+        const colors = {
+          success: "bg-emerald-500 text-white",
+          error: "bg-red-500 text-white",
+          warning: "bg-amber-500 text-white",
+          info: "bg-blue-600 text-white",
+        };
+
+        const toast = document.createElement("div");
+        toast.className = `px-5 py-3 rounded-lg shadow-lg font-semibold text-sm transition-all duration-300 transform translate-x-20 opacity-0 ${colors[type]}`;
+        toast.innerText = message;
+
+        container.appendChild(toast);
+
+        // Animación de entrada
+        setTimeout(() => {
+          toast.classList.remove("translate-x-20", "opacity-0");
+        }, 10);
+
+        // Salida y autodestrucción
+        setTimeout(() => {
+          toast.classList.add("translate-x-20", "opacity-0");
+          setTimeout(() => toast.remove(), 300);
+        }, 3500);
+      }
+
+      // Reloj en tiempo real
+      function iniciarReloj() {
+        setInterval(() => {
+          const clock = document.getElementById("live-clock");
+          if (clock) {
+            clock.innerText = new Date().toLocaleTimeString("es-CO", {
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+            });
+          }
+        }, 1000);
+      }
+
+      // EXPORTACIÓN EXCEL / CSV DE RESERVAS (EXTRA)
+      function exportToCSV() {
+        const reservas = getDBData("local_reservations");
+        let csvContent = "data:text/csv;charset=utf-8,";
+        csvContent +=
+          "ID,Usuario,Fecha,Hora Inicio,Hora Fin,Motivo,Estado,Observaciones\n";
+
+        reservas.forEach((r) => {
+          csvContent += `"${r.id}","${r.userName}","${r.fecha}","${r.inicio}","${r.fin}","${r.motivo}","${r.estado}","${r.obs || ""}"\n`;
+        });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute(
+          "download",
+          `Reservas_Cancha_Diocesano_${new Date().toISOString().split("T")[0]}.csv`,
+        );
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast("Reservas exportadas en formato CSV (Excel)", "success");
+      }
+
+      // Modo Oscuro Básico
+      function toggleDarkMode() {
+        document.body.classList.toggle("bg-gray-900");
+        document.body.classList.toggle("text-white");
+        showToast("Preferencias visuales actualizadas", "info");
+      }
+    </script>
+  </body>
+</html>
